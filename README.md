@@ -28,6 +28,39 @@ La tarifa base va de 650 a 3,000 MXN en incrementos de 50 pesos. Se multiplica p
 
 Cada reservación toma el identificador de un alojamiento existente y genera una cantidad de huéspedes que no supera su capacidad. Esto permite relacionar ambos archivos sin duplicar los datos del catálogo. Los parámetros describen únicamente el escenario simulado y no estadísticas reales.
 
+## Integración de datos y validación con Spark
+
+Los CSV se cargan como DataFrames con esquemas explícitos: los identificadores y cantidades son enteros, las fechas son DATE y las tarifas son DECIMAL(12,2). La clave común es `alojamiento_id`, que es única en el catálogo y puede repetirse en las reservaciones (relación de uno a muchos).
+
+Primero se utiliza un LEFT ANTI JOIN para identificar reservaciones sin un alojamiento asociado:
+
+```python
+assert r.join(a, "alojamiento_id", "left_anti").count() == 0
+```
+
+Después se utiliza un INNER JOIN para incorporar el nombre, municipio, tipo, capacidad y tarifa base del establecimiento:
+
+```python
+unido = r.join(a, "alojamiento_id", "inner").cache()
+assert unido.count() == n_r
+```
+
+El resultado mostrado en el notebook conserva las 100,000 reservaciones. El uso de `cache()` facilita la reutilización del DataFrame en los análisis posteriores.
+
+Antes y después del join se comprueba que no existan valores nulos, identificadores principales duplicados, fechas de entrada anteriores a la reserva, cantidades o tarifas no positivas, referencias inexistentes ni huéspedes por encima de la capacidad. Estas comprobaciones ayudan a evitar pérdidas o multiplicaciones de registros que afectarían los indicadores.
+
+## Conteo de reservaciones mediante RDD
+
+Se transforma cada estado en un par (estado, 1), se agrupan los valores mediante `reduceByKey` y se ordenan los resultados finales. El notebook compara el conteo con una agregación DataFrame y verifica que la suma coincida con las 100,000 reservaciones.
+
+| Estado | Reservaciones |
+| --- | ---: |
+| Completada | 84,657 |
+| Cancelada | 12,889 |
+| No presentada | 2,454 |
+
+La salida guardada muestra que se ejecutó la ruta PySpark RDD (`map` y `reduceByKey`). Existe una alternativa JavaRDD en caso de fallos del worker de Python. Los resultados permiten comprobar la consistencia del histórico antes de calcular ingresos y demanda por municipio.
+
 ## Reparto sugerido (cada integrante realiza sus propios cambios y commits)
 - Franco: revisar/adaptar generador, RDD, esquemas, control de integridad y joins. Verificar datos y explicar resultados.
 - Diego: revisar/adaptar indicadores, rankings, Spark SQL, Parquet y streaming. Preparar interpretación y evidencias.
