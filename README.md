@@ -1,17 +1,15 @@
 # Big Data aplicado al turismo en Querétaro
 
-Proyecto académico de PySpark. Equipo: Franco y Diego (completar apellidos si se requieren).
+Proyecto 8 de Big Data — Ingeniería en Datos e Inteligencia Artificial, Universidad Politécnica de Querétaro.
+
+**Integrantes:** Franko Ignacio Del Toro Fernández y Diego Alfonso Trejo.
 
 ## Objetivo
 Analizar demanda, ingresos brutos simulados y cancelaciones por municipio, alojamiento, temporada y canal. Datos 100% sintéticos, reproducibles con semilla 2026; no representan transacciones ni estadísticas reales. Las temporadas y probabilidades son supuestos de simulación, no hallazgos del turismo real.
 
-## Ejecución
-1. En una terminal situada en esta carpeta, ejecutar `python generar_datos.py`.
-2. Usar un entorno con PySpark (preferentemente el kernel spark-local ya configurado); si se necesita, instalar dependencias con `python -m pip install -r requirements.txt` y configurar una versión de Java compatible con la versión de Spark.
-3. Ejecutar `jupyter lab` y abrir `Turismo_Queretaro.ipynb`. Seleccionar el kernel que tenga PySpark. Ejecutar todas las celdas de arriba abajo. El notebook debe estar en la carpeta raíz del proyecto.
-4. Revisar resultados y agregar interpretaciones propias. En la sección de streaming se procesan archivos sintéticos de muestra, no pagos ni eventos reales.
+## Entorno y estructura del proyecto
 
-No subir DATOS/ ni SALIDAS/ al repositorio. El generador crea los CSV localmente. Los ingresos se definen como tarifa por noche multiplicada por noches únicamente para reservaciones completadas; se excluyen cancelaciones y ausencias (sin penalización), no se incluyen impuestos, comisiones ni costos. Los rankings usan el mes de entrada. Las reservaciones de fines de 2025 pueden terminar en 2026; se atribuye el importe íntegro a la fecha de entrada.
+El notebook contiene las salidas de la ejecución con Spark 4.1.1, PySpark 4.1.1, Python 3.10 y Java 21. El generador crea los CSV localmente y el notebook los genera automáticamente cuando no existen. Los directorios `DATOS/` y `SALIDAS/` están excluidos del control de versiones mediante `.gitignore`. El streaming utiliza eventos sintéticos de muestra, no transacciones reales. Los ingresos se definen como tarifa por noche multiplicada por noches únicamente para reservaciones completadas; se excluyen cancelaciones y ausencias (sin penalización), no se incluyen impuestos, comisiones ni costos. Los rankings usan el mes de entrada. Las reservaciones de fines de 2025 pueden terminar en 2026; se atribuye el importe íntegro a la fecha de entrada.
 
 ## Generación del dataset
 
@@ -61,10 +59,30 @@ Se transforma cada estado en un par (estado, 1), se agrupan los valores mediante
 
 La salida guardada muestra que se ejecutó la ruta PySpark RDD (`map` y `reduceByKey`). Existe una alternativa JavaRDD en caso de fallos del worker de Python. Los resultados permiten comprobar la consistencia del histórico antes de calcular ingresos y demanda por municipio.
 
-## Reparto sugerido (cada integrante realiza sus propios cambios y commits)
-- Franco: revisar/adaptar generador, RDD, esquemas, control de integridad y joins. Verificar datos y explicar resultados.
-- Diego: revisar/adaptar indicadores, rankings, Spark SQL, Parquet y streaming. Preparar interpretación y evidencias.
-- Ambos: revisar el notebook final y defender su trabajo. No hacer commits en nombre de otra persona. Confirmar que las salidas reales estén guardadas en el notebook.
+## Resultados e interpretación
 
-## Entrega
-Incluir notebook ejecutado y README. Añadir el enlace real del repositorio al principio del notebook y exportar a PDF desde Jupyter (o imprimir la exportación HTML como PDF). El PDF se sube a Classroom; llevar una ejecución funcional a clase.
+| Indicador | Resultado simulado |
+| --- | ---: |
+| Ingreso bruto total | $472,947,699.48 MXN |
+| Tasa de cancelación | 12.89 % |
+| Municipio con mayor ingreso | Colón ($71,498,185.24 MXN) |
+| Canal con mayor cancelación | Agencia en línea (19.46 %) |
+| Mes con mayor demanda | Diciembre de 2024 (5,817 reservaciones) |
+| Eventos persistidos en streaming | 300 |
+
+La concentración de reservas en los meses de mayor demanda y la tasa de cancelación superior de las agencias en línea son coherentes con los pesos y probabilidades definidos en el generador. Colón lidera los ingresos dentro de la simulación, pero este resultado no permite afirmar que sea el municipio con mayor ingreso turístico real.
+
+## Alcance del proyecto
+
+El notebook integra RDD, DataFrames, validación de datos, joins, agregaciones, funciones de ventana, Spark SQL, almacenamiento Parquet y Structured Streaming. Los rankings identifican los tres establecimientos con mayores ingresos por municipio y mes. La persistencia en Parquet conserva los 100,000 registros históricos, mientras que el flujo de muestra mantiene 300 identificadores únicos mediante un checkpoint independiente.
+
+## Participación del equipo
+
+- Franko Ignacio Del Toro Fernández: documentación del generador, esquemas, RDD, joins y controles de integridad.
+- Diego Alfonso Trejo: indicadores, rankings, Spark SQL, Parquet y streaming.
+
+## Conclusión
+
+El proyecto demuestra cómo integrar y analizar información turística mediante Apache Spark, desde la generación del dataset hasta la obtención de indicadores y el procesamiento de eventos. Los resultados guardados en el notebook corresponden a una simulación reproducible y no a estadísticas oficiales.
+
+**Referencia:** [Documentación de Apache Spark](https://spark.apache.org/docs/).
